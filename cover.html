@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DUET Cover Page Generator</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #000;
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .main-wrapper {
+            display: flex;
+            gap: 40px;
+            max-width: 1400px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        /* বামপাশের ডাটা এন্ট্রি প্যানেল */
+        .form-container {
+            flex: 1;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .form-container h2 {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: #003366;
+            border-bottom: 2px solid #003366;
+            padding-bottom: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .full-width { grid-column: span 2; }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            color: #444;
+        }
+
+        .form-container input, .form-container select {
+            padding: 10px 14px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-family: Arial, sans-serif;
+        }
+
+        /* ডাউনলোড বাটন গ্রুপ */
+        .btn-group {
+            grid-column: span 2;
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .btn-pdf { background-color: #003366; }
+        .btn-png { background-color: #28a745; }
+        button:hover { opacity: 0.9; }
+
+        /* কন্টাক্ট ইনফো বক্স */
+        .contact-box {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #003366;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: #555;
+            line-height: 1.4;
+        }
+
+        .contact-box a {
+            color: #003366;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        /* ডানপাশের লাইভ প্রিভিউ এরিয়া (A4 পেজ) */
+        .preview-container {
+            flex: 1.2;
+            display: flex;
+            justify-content: center;
+        }
+
+        .cover-page {
+            width: 210mm;
+            height: 297mm;
+            background: #ffffff;
+            padding: 15mm 15mm;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .outer-border {
+            border: 4px double #000;
+            width: 100%;
+            height: 100%;
+            padding: 15mm 12mm;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .university-name {
+            font-size: 1.45rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .logo-img {
+            width: 75px;
+            height: auto;
+            margin-bottom: 15px;
+        }
+
+        .dept-name {
+            font-size: 1.35rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .course-info {
+            font-size: 1.15rem;
+            text-align: center;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        /* তারিখের টেবিল */
+        .date-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            font-size: 1.05rem;
+        }
+
+        .date-table th, .date-table td {
+            border: 1px solid #000;
+            text-align: center;
+            padding: 6px;
+        }
+
+        /* এক্সপেরিমেন্ট ইনফো */
+        .experiment-info {
+            width: 100%;
+            font-size: 1.2rem;
+            text-align: left;
+            line-height: 2.2;
+            margin-bottom: 40px;
+        }
+
+        /* সাবমিশন এরিয়া */
+        .submission-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            margin-bottom: 40px;
+        }
+
+        .submit-column {
+            padding: 15px 10px;
+        }
+
+        .submit-column:first-child {
+            border-right: 1px solid #000;
+        }
+
+        .column-title {
+            font-weight: bold;
+            text-align: center;
+            font-style: italic;
+            text-decoration: underline;
+            margin-bottom: 15px;
+            font-size: 1.15rem;
+        }
+
+        .submit-details {
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+
+        /* মার্কস টেবিল */
+        .marks-table {
+            width: 80%;
+            border-collapse: collapse;
+            margin-top: auto;
+            margin-bottom: 50px;
+            font-size: 1.05rem;
+        }
+
+        .marks-table th, .marks-table td {
+            border: 1px solid #000;
+            text-align: center;
+            padding: 8px;
+            width: 50%;
+        }
+
+        .marks-table td { height: 30px; }
+
+        .signature-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            font-size: 1.05rem;
+        }
+
+        .signature-line {
+            border-top: 1px dashed #000;
+            width: 220px;
+            text-align: center;
+            padding-top: 5px;
+            margin-top: 5px;
+        }
+
+        /* মোবাইল ফ্রেমওয়ার্ক */
+        @media (max-width: 1024px) {
+            .main-wrapper { flex-direction: column; gap: 30px; }
+            .form-container { position: static; width: 100%; }
+            .preview-container { width: 100%; overflow-x: auto; justify-content: flex-start; }
+            .cover-page { min-width: 210mm; }
+        }
+
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width, .btn-group { grid-column: span 1; }
+            .btn-group { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <div class="form-container">
+            <h2>DUET Cover Page Data Entry</h2>
+            <div class="form-grid">
+                
+                <div class="form-group full-width">
+                    <label>Select Course/Student Department</label>
+                    <select id="inDeptName" onchange="updatePreview()">
+                        <option value="">-- Choose Department --</option>
+                        <option value="Department of Civil Engineering">Civil Engineering (CE)</option>
+                        <option value="Department of Architecture">Architecture</option>
+                        <option value="Department of Electrical and Electronic Engineering">Electrical and Electronic Engineering (EEE)</option>
+                        <option value="Department of Computer Science and Engineering">Computer Science and Engineering (CSE)</option>
+                        <option value="Department of Mechanical Engineering">Mechanical Engineering (ME)</option>
+                        <option value="Department of Textile Engineering">Textile Engineering (TE)</option>
+                        <option value="Department of Industrial and Production Engineering">Industrial and Production Engineering (IPE)</option>
+                        <option value="Department of Chemical Engineering">Chemical Engineering (ChE)</option>
+                        <option value="Department of Materials and Metallurgical Engineering">Materials and Metallurgical Engineering (MME)</option>
+                        <option value="Department of Food Engineering">Food Engineering (FE)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Course Code</label>
+                    <input type="text" id="inCourseCode" oninput="updatePreview()" placeholder="e.g. TE 3304">
+                </div>
+                <div class="form-group">
+                    <label>Course Title</label>
+                    <input type="text" id="inCourseTitle" oninput="updatePreview()" placeholder="e.g. Textile Coloration...">
+                </div>
+                
+                <div class="form-group">
+                    <label>Student Name</label>
+                    <input type="text" id="inStudentName" oninput="updatePreview()" placeholder="Your Name">
+                </div>
+                <div class="form-group">
+                    <label>Student ID</label>
+                    <input type="text" id="inStudentID" oninput="updatePreview()" placeholder="Your Student ID">
+                </div>
+                <div class="form-group">
+                    <label>Year / Semester</label>
+                    <input type="text" id="inYearSem" oninput="updatePreview()" placeholder="e.g. 3/2">
+                </div>
+                <div class="form-group">
+                    <label>Session</label>
+                    <input type="text" id="inSession" oninput="updatePreview()" placeholder="e.g. 2024-25">
+                </div>
+
+                <div class="form-group">
+                    <label>Teacher 1 Name</label>
+                    <input type="text" id="inT1Name" oninput="updatePreview()" placeholder="Name of Teacher 1">
+                </div>
+                <div class="form-group">
+                    <label>Designation (Teacher 1)</label>
+                    <select id="inT1Desig" onchange="updatePreview()">
+                        <option value="">-- Select Designation --</option>
+                        <option value="Professor">Professor</option>
+                        <option value="Associate Professor">Associate Professor</option>
+                        <option value="Assistant Professor">Assistant Professor</option>
+                        <option value="Lecturer">Lecturer</option>
+                    </select>
+                </div>
+                <div class="form-group full-width">
+                    <label>Teacher 1 Department</label>
+                    <select id="inT1Dept" onchange="updatePreview()">
+                        <option value="">-- Select Teacher's Department --</option>
+                        <option value="Department of Civil Engineering">Civil Engineering (CE)</option>
+                        <option value="Department of Architecture">Architecture</option>
+                        <option value="Department of Electrical and Electronic Engineering">Electrical and Electronic Engineering (EEE)</option>
+                        <option value="Department of Computer Science and Engineering">Computer Science and Engineering (CSE)</option>
+                        <option value="Department of Mechanical Engineering">Mechanical Engineering (ME)</option>
+                        <option value="Department of Textile Engineering">Textile Engineering (TE)</option>
+                        <option value="Department of Industrial and Production Engineering">Industrial and Production Engineering (IPE)</option>
+                        <option value="Department of Chemical Engineering">Chemical Engineering (ChE)</option>
+                        <option value="Department of Materials and Metallurgical Engineering">Materials and Metallurgical Engineering (MME)</option>
+                        <option value="Department of Food Engineering">Food Engineering (FE)</option>
+                        <option value="Department of Chemistry">Chemistry</option>
+                        <option value="Department of Mathematics">Mathematics</option>
+                        <option value="Department of Physics">Physics</option>
+                        <option value="Department of Humanities and Social Sciences">Humanities and Social Sciences (HSS)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Teacher 2 Name (Optional)</label>
+                    <input type="text" id="inT2Name" oninput="updatePreview()" placeholder="Name of Teacher 2">
+                </div>
+                <div class="form-group">
+                    <label>Designation (Teacher 2)</label>
+                    <select id="inT2Desig" onchange="updatePreview()">
+                        <option value="">-- Select Designation --</option>
+                        <option value="Professor">Professor</option>
+                        <option value="Associate Professor">Associate Professor</option>
+                        <option value="Assistant Professor">Assistant Professor</option>
+                        <option value="Lecturer">Lecturer</option>
+                    </select>
+                </div>
+                <div class="form-group full-width">
+                    <label>Teacher 2 Department</label>
+                    <select id="inT2Dept" onchange="updatePreview()">
+                        <option value="">-- Select Teacher's Department --</option>
+                        <option value="Department of Civil Engineering">Civil Engineering (CE)</option>
+                        <option value="Department of Architecture">Architecture</option>
+                        <option value="Department of Electrical and Electronic Engineering">Electrical and Electronic Engineering (EEE)</option>
+                        <option value="Department of Computer Science and Engineering">Computer Science and Engineering (CSE)</option>
+                        <option value="Department of Mechanical Engineering">Mechanical Engineering (ME)</option>
+                        <option value="Department of Textile Engineering">Textile Engineering (TE)</option>
+                        <option value="Department of Industrial and Production Engineering">Industrial and Production Engineering (IPE)</option>
+                        <option value="Department of Chemical Engineering">Chemical Engineering (ChE)</option>
+                        <option value="Department of Materials and Metallurgical Engineering">Materials and Metallurgical Engineering (MME)</option>
+                        <option value="Department of Food Engineering">Food Engineering (FE)</option>
+                        <option value="Department of Chemistry">Chemistry</option>
+                        <option value="Department of Mathematics">Mathematics</option>
+                        <option value="Department of Physics">Physics</option>
+                        <option value="Department of Humanities and Social Sciences">Humanities and Social Sciences (HSS)</option>
+                    </select>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn-pdf" onclick="downloadPDF()">📄 Download PDF</button>
+                    <button class="btn-png" onclick="downloadPNG()">🖼️ Download PNG</button>
+                </div>
+            </div>
+
+            <div class="contact-box">
+                <strong>যোগাযোগ ও মতামত:</strong><br>
+                যেকোনো প্রশ্ন, সমস্যা বা অ্যাপ সংক্রান্ত ফিডব্যাকের জন্য সরাসরি মেইল করুন এখানে: 
+                <a href="mailto:nur2205042@gmail.com">nur2205042@gmail.com</a>
+            </div>
+        </div>
+
+        <div class="preview-container">
+            <div class="cover-page" id="captureTarget">
+                <div class="outer-border">
+                    
+                    <div class="university-name">Dhaka University of Engineering & Technology, Gazipur</div>
+                    
+                    <img class="logo-img" src="duet-logo.png" alt="DUET Logo">
+                    
+                    <div class="dept-name" id="outDeptName">Department of </div>
+                    
+                    <div class="course-info">
+                        Course Code: <span id="outCourseCode" style="font-style: italic;"></span><br>
+                        Course Title: <span id="outCourseTitle" style="font-style: italic;"></span>
+                    </div>
+
+                    <table class="date-table">
+                        <tr>
+                            <td rowspan="2" style="font-weight:bold; width:25%;">Date of Allocation</td>
+                            <td style="font-weight:bold; width:8%;">D</td>
+                            <td style="font-weight:bold; width:8%;">M</td>
+                            <td style="font-weight:bold; width:12%;">Year</td>
+                            <td rowspan="2" style="font-weight:bold; width:25%;">Date of Submission</td>
+                            <td style="font-weight:bold; width:8%;">D</td>
+                            <td style="font-weight:bold; width:8%;">M</td>
+                            <td style="font-weight:bold; width:12%;">Year</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+
+                    <div class="experiment-info">
+                        <strong>Experiment No.:</strong> <br>
+                        <strong>Name of the Experiment:</strong> 
+                    </div>
+
+                    <div class="submission-grid">
+                        <div class="submit-column">
+                            <div class="column-title">Submitted by</div>
+                            <div class="submit-details">
+                                <strong>Name:</strong> <span id="outStudentName"></span><br>
+                                <strong>Department:</strong> <span id="outStudentDept"></span><br>
+                                <strong>Student ID:</strong> <span id="outStudentID"></span><br>
+                                <strong>Year/Semester:</strong> <span id="outYearSem"></span><br>
+                                <strong>Session:</strong> <span id="outSession"></span>
+                            </div>
+                        </div>
+                        <div class="submit-column">
+                            <div class="column-title">Submitted to</div>
+                            <div class="submit-details">
+                                <div id="teacher1Block" style="display:none; margin-bottom:12px;">
+                                    <strong>i. </strong><span id="outT1Name" style="font-weight:bold;"></span><br>
+                                    <span id="outT1Desig" style="padding-left:12px;"></span><br>
+                                    <span id="outT1Dept" style="padding-left:12px;"></span>
+                                </div>
+                                <div id="teacher2Block" style="display:none;">
+                                    <strong>ii. </strong><span id="outT2Name" style="font-weight:bold;"></span><br>
+                                    <span id="outT2Desig" style="padding-left:12px;"></span><br>
+                                    <span id="outT2Dept" style="padding-left:12px;"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <table class="marks-table">
+                        <tr>
+                            <th>Marks Allocated</th>
+                            <th>Marks Obtained</th>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    </table>
+
+                    <div class="signature-section">
+                        <div class="signature-line">Signature of Teacher</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updatePreview() {
+            const dept = document.getElementById('inDeptName').value;
+            const cleanDeptName = dept ? dept.replace("Department of ", "") : "";
+            
+            document.getElementById('outDeptName').innerText = dept || "Department of ";
+            document.getElementById('outStudentDept').innerText = cleanDeptName;
+
+            document.getElementById('outCourseCode').innerText = document.getElementById('inCourseCode').value;
+            document.getElementById('outCourseTitle').innerText = document.getElementById('inCourseTitle').value;
+            document.getElementById('outStudentName').innerText = document.getElementById('inStudentName').value;
+            document.getElementById('outStudentID').innerText = document.getElementById('inStudentID').value;
+            document.getElementById('outYearSem').innerText = document.getElementById('inYearSem').value;
+            document.getElementById('outSession').innerText = document.getElementById('inSession').value;
+            
+            const t1Name = document.getElementById('inT1Name').value;
+            const t1Desig = document.getElementById('inT1Desig').value;
+            const t1Dept = document.getElementById('inT1Dept').value;
+            if(t1Name || t1Desig || t1Dept) {
+                document.getElementById('teacher1Block').style.display = "block";
+                document.getElementById('outT1Name').innerText = t1Name;
+                document.getElementById('outT1Desig').innerText = t1Desig;
+                document.getElementById('outT1Dept').innerText = t1Dept ? t1Dept + ", DUET" : "";
+            } else {
+                document.getElementById('teacher1Block').style.display = "none";
+            }
+
+            const t2Name = document.getElementById('inT2Name').value;
+            const t2Desig = document.getElementById('inT2Desig').value;
+            const t2Dept = document.getElementById('inT2Dept').value;
+            if(t2Name || t2Desig || t2Dept) {
+                document.getElementById('teacher2Block').style.display = "block";
+                document.getElementById('outT2Name').innerText = t2Name;
+                document.getElementById('outT2Desig').innerText = t2Desig;
+                document.getElementById('outT2Dept').innerText = t2Dept ? t2Dept + ", DUET" : "";
+            } else {
+                document.getElementById('teacher2Block').style.display = "none";
+            }
+        }
+
+        // ১০০% গ্যারান্টিড ১-পেজ পিডিএফ এক্সপোর্ট ফাংশন
+        function downloadPDF() {
+            const element = document.getElementById('captureTarget');
+            
+            // ডাউনলোডের ঠিক আগে ২য় ব্লাইন্ড পেজ আটকাতে হাইট ১ মিলিমিটার কমানো হলো
+            element.style.height = "296mm"; 
+            
+            const opt = {
+                margin:       0,
+                filename:     'DUET_Cover_Page.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { 
+                    scale: 2, 
+                    useCORS: true, 
+                    allowTaint: true,
+                    scrollY: 0,
+                    scrollX: 0
+                },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            // পিডিএফ জেনারেট হয়ে যাওয়ার পর আবার প্রিভিউকে ডিফল্ট A4 হাইটে ফেরত নেওয়া হচ্ছে
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.height = "297mm"; 
+            });
+        }
+
+        function downloadPNG() {
+            const element = document.getElementById('captureTarget');
+            html2canvas(element, { scale: 2, useCORS: true, allowTaint: true }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'DUET_Cover_Page.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
